@@ -1,0 +1,9 @@
+{
+  // The canary as the tests see it.
+  "name": "canary-worker-test",
+  "compatibility_date": "2026-08-06",
+  "main": "../worker/index.js",
+  "d1_databases": [{ "binding": "DB", "database_name": "canary-test", "database_id": "test" }],
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }]
+}
