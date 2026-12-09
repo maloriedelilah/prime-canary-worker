@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "name": "canary-worker",
+  "title": "Worker canary (Prime's test Worker)",
+  "business": "soyarma",
+  "owner": "Wren",
+  "kind": "worker",
+  "repo": "maloriedelilah/prime-canary-worker",
+  "environments": {
+    "production": {
+      "branch": "main",
+      "wrangler_env": "production",
+      "worker": "canary-worker",
+      "domains": ["canary-worker.soyarma.net"]
+    },
+    "staging": {
+      "branch": "staging",
+      "wrangler_env": null,
+      "worker": "canary-worker-staging",
+      "domains": ["canary-worker-staging.soyarma.net"]
+    }
+  },
+  "health": "/api/health",
+  "ready": "/api/ready",
+  "version": "/api/version",
+  "data": {
+    "d1": ["DB"]
+  },
+  "$comment": {
+    "purpose": "PLAT-114: every Prime Builder path is proved here before a real site relies on it. Deployed only by Prime's Builder; Workers Builds isn't connected.",
+    "build": "The Builder runs npm ci, then wrangler deploy --dry-run, which runs `npm run build` (tools/build.mjs: with WORKERS_CI=1 the tests, then scripts/stamp-version.mjs writes worker/version.js). D1 migrations: migrations/ on binding DB.",
+    "scrub": { "DB": "public: hourly heartbeat rows only" },
+    "note": "Holds no secret and no credential that reaches anything else (Errata, PLAT-114)."
+  }
+}

@@ -1,0 +1,41 @@
+# Every pull request into main runs the audit, the tests, both dry-run
+# bundles and the stamp check. Nothing here deploys: only Prime's Builder
+# deploys the canary, and no Cloudflare token exists in GitHub.
+name: test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Nothing ships from npm (no dependencies). Dev tools are gated at critical.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=critical
+      - run: npm test
+      - run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/staging"
+      - run: npx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/production"
+      # The shared stamp script, byte for byte, and what it writes.
+      - run: node test/stamp-version.mjs
+      # Staging and production share nothing, and both use every Builder path.
+      - run: node test/config-check.mjs

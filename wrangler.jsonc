@@ -1,0 +1,43 @@
+{
+	// canary-worker (PLAT-114): the Worker canary. Prime's Builder is the only
+	// thing that deploys it. Workers Builds isn't connected, and no token for
+	// it exists in GitHub. Every Builder path (D1 migrations, a cron, a Durable
+	// Object and its migrations, the version stamp) is proved here first.
+	//
+	// THE TOP LEVEL IS STAGING; production is env.production, as on Flight
+	// Deck. The two share nothing: each has its own Worker, route and D1.
+	"name": "canary-worker-staging",
+	// Which Cloudflare account: the one that holds soyarma.net and the other
+	// backend sites, where the Builder's tokens live. Prime itself is in a
+	// separate account. Not a secret: it's in every dashboard URL.
+	"account_id": "4778e4ca22cf00b8c3228bd603d90525",
+	"compatibility_date": "2026-08-06",
+	"main": "./worker/index.js",
+	// The Builder runs this inside wrangler's dry-run; with WORKERS_CI=1 it
+	// runs the tests, then stamps worker/version.js (tools/build.mjs).
+	"build": { "command": "npm run build" },
+	"workers_dev": false,
+	"routes": [{ "pattern": "canary-worker-staging.soyarma.net", "custom_domain": true }],
+	"observability": { "logs": { "enabled": false, "invocation_logs": true }, "traces": { "enabled": false } },
+	// Hourly: one heartbeat row and one bump of the Counter.
+	"triggers": { "crons": ["0 * * * *"] },
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "canary-worker-staging", "database_id": "e06a0159-2a98-4a6f-91ba-666d5af61572", "migrations_dir": "migrations" }
+	],
+	"durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+	// Append-only (Prime refuses a change to an approved entry).
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+	"env": {
+		"production": {
+			"name": "canary-worker",
+			"workers_dev": false,
+			"routes": [{ "pattern": "canary-worker.soyarma.net", "custom_domain": true }],
+			"triggers": { "crons": ["0 * * * *"] },
+			"d1_databases": [
+				{ "binding": "DB", "database_name": "canary-worker", "database_id": "088de09a-a15d-4fb4-a8d6-ea1062c3b0c3", "migrations_dir": "migrations" }
+			],
+			"durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+			"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }]
+		}
+	}
+}
